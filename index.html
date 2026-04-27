@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meter Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --border: #2a2f3f;
+    --text: #e2e6f0;
+    --muted: #6b7394;
+    --accent: #4f9cf9;
+    --green: #3ecf8e;
+    --red: #f96060;
+    --yellow: #f9c74f;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  header p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.35rem;
+    letter-spacing: 0.05em;
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .field.full { grid-column: span 2; }
+
+  label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], input[type="number"], input[type="date"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 0.55rem 0.75rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 4px;
+    padding: 0.65rem 1.25rem;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn:hover { opacity: 0.85; }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); font-size: 0.68rem; padding: 0.4rem 0.7rem; }
+
+  .btn-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  /* Saved bills list */
+  .bill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .bill-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.65rem 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .bill-item:hover { border-color: var(--accent); }
+  .bill-item.selected { border-color: var(--accent); background: #1a2035; }
+
+  .bill-item-left { display: flex; flex-direction: column; gap: 0.2rem; }
+
+  .bill-date {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text);
+  }
+
+  .bill-meta {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .bill-item-right { display: flex; gap: 0.5rem; align-items: center; }
+
+  .empty-state {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 1.5rem 0;
+    letter-spacing: 0.05em;
+  }
+
+  /* Result */
+  .result-card {
+    border-radius: 8px;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .verdict {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .verdict.export { color: var(--green); }
+  .verdict.import { color: var(--red); }
+  .verdict.balanced { color: var(--yellow); }
+
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .result-box {
+    background: var(--bg);
+    border-radius: 4px;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+  }
+
+  .result-box-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+  }
+
+  .result-box-value {
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
+  .result-box-value.green { color: var(--green); }
+  .result-box-value.red { color: var(--red); }
+
+  /* Steps */
+  .steps-title {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .steps-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 2;
+    color: var(--muted);
+  }
+
+  .steps-block .step-line { color: var(--text); }
+  .steps-block .step-result { color: var(--accent); font-weight: 600; }
+  .steps-block .step-sep {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0.4rem 0;
+  }
+
+  .hidden { display: none; }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    background: #1a2035;
+    color: var(--accent);
+    border: 1px solid #2a3a60;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Meter Ledger</h1>
+  <p>Track your electricity import &amp; export across billing cycles</p>
+</header>
+
+<div class="container">
+
+  <!-- Save a bill -->
+  <div class="card">
+    <div class="card-title">Save Previous Bill</div>
+    <div class="field-grid">
+      <div class="field full">
+        <label>Bill Date</label>
+        <input type="date" id="save-date">
+      </div>
+      <div class="field">
+        <label>T1 Import (kWh)</label>
+        <input type="number" id="save-t1" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>T2 Import (kWh)</label>
+        <input type="number" id="save-t2" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>T3 Import (kWh)</label>
+        <input type="number" id="save-t3" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>Total Export (kWh)</label>
+        <input type="number" id="save-exp" placeholder="0.00" step="0.01">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveBill()">Save Bill</button>
+      <button class="btn btn-ghost" onclick="clearSaveForm()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Saved Bills -->
+  <div class="card">
+    <div class="card-title">Saved Bills</div>
+    <div class="bill-list" id="bill-list">
+      <div class="empty-state">No saved bills yet.</div>
+    </div>
+  </div>
+
+  <!-- Current Reading -->
+  <div class="card">
+    <div class="card-title">Current Meter Reading</div>
+    <div class="field-grid">
+      <div class="field">
+        <label>T1 Import (kWh)</label>
+        <input type="number" id="cur-t1" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>T2 Import (kWh)</label>
+        <input type="number" id="cur-t2" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>T3 Import (kWh)</label>
+        <input type="number" id="cur-t3" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>Total Export (kWh)</label>
+        <input type="number" id="cur-exp" placeholder="0.00" step="0.01">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="calculate()">Calculate Difference</button>
+      <button class="btn btn-ghost" onclick="clearResult()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card hidden" id="result-card">
+    <div class="verdict" id="verdict-value"></div>
+    <div class="verdict-label" id="verdict-label"></div>
+
+    <div class="result-grid">
+      <div class="result-box">
+        <div class="result-box-label">Total Import Used</div>
+        <div class="result-box-value red" id="res-import">—</div>
+      </div>
+      <div class="result-box">
+        <div class="result-box-label">Total Export Generated</div>
+        <div class="result-box-value green" id="res-export">—</div>
+      </div>
+    </div>
+
+    <div class="steps-title">Calculation Breakdown</div>
+    <div class="steps-block" id="steps-block"></div>
+  </div>
+
+</div>
+
+<script>
+  let bills = JSON.parse(localStorage.getItem('meterBills') || '[]');
+  let selectedBillId = null;
+
+  function saveBills() {
+    localStorage.setItem('meterBills', JSON.stringify(bills));
+  }
+
+  function fmt(v) { return parseFloat(v || 0).toFixed(2); }
+  function fmtDate(d) {
+    if (!d) return '—';
+    const [y, m, day] = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+  }
+
+  function renderBills() {
+    const list = document.getElementById('bill-list');
+    if (bills.length === 0) {
+      list.innerHTML = '<div class="empty-state">No saved bills yet.</div>';
+      return;
+    }
+    list.innerHTML = bills.map(b => `
+      <div class="bill-item ${b.id === selectedBillId ? 'selected' : ''}" onclick="selectBill('${b.id}')">
+        <div class="bill-item-left">
+          <div class="bill-date">${fmtDate(b.date)}</div>
+          <div class="bill-meta">T1: ${fmt(b.t1)} · T2: ${fmt(b.t2)} · T3: ${fmt(b.t3)} · Exp: ${fmt(b.exp)} kWh</div>
+        </div>
+        <div class="bill-item-right">
+          ${b.id === selectedBillId ? '<span class="tag">selected</span>' : ''}
+          <button class="btn btn-danger" onclick="event.stopPropagation(); deleteBill('${b.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function saveBill() {
+    const date = document.getElementById('save-date').value;
+    const t1 = parseFloat(document.getElementById('save-t1').value);
+    const t2 = parseFloat(document.getElementById('save-t2').value);
+    const t3 = parseFloat(document.getElementById('save-t3').value);
+    const exp = parseFloat(document.getElementById('save-exp').value);
+
+    if (!date) { alert('Please enter a bill date.'); return; }
+    if ([t1,t2,t3,exp].some(isNaN)) { alert('Please fill all meter values.'); return; }
+
+    const bill = { id: Date.now().toString(), date, t1, t2, t3, exp };
+    bills.unshift(bill);
+    saveBills();
+    renderBills();
+    clearSaveForm();
+  }
+
+  function deleteBill(id) {
+    bills = bills.filter(b => b.id !== id);
+    if (selectedBillId === id) selectedBillId = null;
+    saveBills();
+    renderBills();
+  }
+
+  function selectBill(id) {
+    selectedBillId = selectedBillId === id ? null : id;
+    renderBills();
+  }
+
+  function clearSaveForm() {
+    ['save-date','save-t1','save-t2','save-t3','save-exp'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function calculate() {
+    if (!selectedBillId) { alert('Please select a previous bill from the list first.'); return; }
+
+    const prev = bills.find(b => b.id === selectedBillId);
+    const curT1 = parseFloat(document.getElementById('cur-t1').value);
+    const curT2 = parseFloat(document.getElementById('cur-t2').value);
+    const curT3 = parseFloat(document.getElementById('cur-t3').value);
+    const curExp = parseFloat(document.getElementById('cur-exp').value);
+
+    if ([curT1,curT2,curT3,curExp].some(isNaN)) { alert('Please fill all current meter values.'); return; }
+
+    const dT1 = curT1 - prev.t1;
+    const dT2 = curT2 - prev.t2;
+    const dT3 = curT3 - prev.t3;
+    const dExp = curExp - prev.exp;
+    const totalImport = dT1 + dT2 + dT3;
+    const totalExport = dExp;
+    const net = totalExport - totalImport;
+
+    // Verdict
+    let verdictText, verdictClass, verdictLabel;
+    if (net > 0) {
+      verdictText = `+${fmt(net)} kWh`;
+      verdictClass = 'export';
+      verdictLabel = '↑ Net export — you generated more than you consumed';
+    } else if (net < 0) {
+      verdictText = `${fmt(net)} kWh`;
+      verdictClass = 'import';
+      verdictLabel = '↓ Net import — you consumed more than you generated';
+    } else {
+      verdictText = `0.00 kWh`;
+      verdictClass = 'balanced';
+      verdictLabel = '= Perfectly balanced';
+    }
+
+    document.getElementById('verdict-value').textContent = verdictText;
+    document.getElementById('verdict-value').className = `verdict ${verdictClass}`;
+    document.getElementById('verdict-label').textContent = verdictLabel;
+    document.getElementById('res-import').textContent = `${fmt(totalImport)} kWh`;
+    document.getElementById('res-export').textContent = `${fmt(totalExport)} kWh`;
+
+    // Steps
+    document.getElementById('steps-block').innerHTML = `
+      <span class="step-line">Previous bill date : ${fmtDate(prev.date)}</span><br>
+
+      <hr class="step-sep">
+
+      <span style="color:var(--muted)">— Import breakdown —</span><br>
+      <span class="step-line">T1 : ${fmt(curT1)} − ${fmt(prev.t1)} = <b>${fmt(dT1)} kWh</b></span><br>
+      <span class="step-line">T2 : ${fmt(curT2)} − ${fmt(prev.t2)} = <b>${fmt(dT2)} kWh</b></span><br>
+      <span class="step-line">T3 : ${fmt(curT3)} − ${fmt(prev.t3)} = <b>${fmt(dT3)} kWh</b></span><br>
+      <span class="step-line">Total Import = ${fmt(dT1)} + ${fmt(dT2)} + ${fmt(dT3)}</span><br>
+      <span class="step-result">           = ${fmt(totalImport)} kWh</span><br>
+
+      <hr class="step-sep">
+
+      <span style="color:var(--muted)">— Export breakdown —</span><br>
+      <span class="step-line">Export : ${fmt(curExp)} − ${fmt(prev.exp)}</span><br>
+      <span class="step-result">       = ${fmt(totalExport)} kWh</span><br>
+
+      <hr class="step-sep">
+
+      <span style="color:var(--muted)">— Net —</span><br>
+      <span class="step-line">Net = Export − Import = ${fmt(totalExport)} − ${fmt(totalImport)}</span><br>
+      <span class="step-result">    = ${fmt(net)} kWh</span>
+    `;
+
+    document.getElementById('result-card').classList.remove('hidden');
+    document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function clearResult() {
+    ['cur-t1','cur-t2','cur-t3','cur-exp'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('result-card').classList.add('hidden');
+  }
+
+  // Set today's date as default
+  document.getElementById('save-date').valueAsDate = new Date();
+
+  renderBills();
+</script>
+</body>
+</html>

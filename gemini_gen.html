@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electricity Bill Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .section {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            position: relative;
+        }
+        .section h2 {
+            font-size: 1.2em;
+            margin-top: 0;
+            color: #34495e;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 5px;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        input[type="number"], input[type="date"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            width: 100%;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn-save {
+            background-color: #2ecc71;
+            padding: 8px;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .btn-save:hover {
+            background-color: #27ae60;
+        }
+        .results-container {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .steps {
+            background: #eee;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+        .summary {
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .positive {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+        .negative {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+        .neutral {
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+        }
+        #saveMsg {
+            color: #27ae60;
+            font-size: 0.85em;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Electricity Bill Calculator</h1>
+    
+    <div class="grid">
+        <!-- Previous Bill Section -->
+        <div class="section">
+            <h2>Previous Bill</h2>
+            <div class="form-group">
+                <label for="prevDate">Date</label>
+                <input type="date" id="prevDate">
+            </div>
+            <div class="form-group">
+                <label for="prevT1">T1 Import Units</label>
+                <input type="number" id="prevT1" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="prevT2">T2 Import Units</label>
+                <input type="number" id="prevT2" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="prevT3">T3 Import Units</label>
+                <input type="number" id="prevT3" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="prevExport">Total Export Units</label>
+                <input type="number" id="prevExport" placeholder="0" step="0.1">
+            </div>
+            <button class="btn btn-save" onclick="savePrevious()">Save Previous Bill</button>
+            <div id="saveMsg">Saved successfully!</div>
+        </div>
+
+        <!-- Current Status Section -->
+        <div class="section">
+            <h2>Current Status</h2>
+            <div class="form-group">
+                <label for="currDate">Date</label>
+                <input type="date" id="currDate">
+            </div>
+            <div class="form-group">
+                <label for="currT1">T1 Import Units</label>
+                <input type="number" id="currT1" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="currT2">T2 Import Units</label>
+                <input type="number" id="currT2" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="currT3">T3 Import Units</label>
+                <input type="number" id="currT3" placeholder="0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="currExport">Total Export Units</label>
+                <input type="number" id="currExport" placeholder="0" step="0.1">
+            </div>
+        </div>
+    </div>
+
+    <button class="btn" onclick="calculateBill()">Calculate</button>
+
+    <div class="results-container" id="resultsContainer">
+        <h3>Calculation Steps:</h3>
+        <div class="steps" id="calcSteps"></div>
+        
+        <div class="summary" id="summaryBox"></div>
+    </div>
+</div>
+
+<script>
+    // Load saved previous bill data when the page opens
+    window.onload = function() {
+        if (localStorage.getItem('prevDate')) document.getElementById('prevDate').value = localStorage.getItem('prevDate');
+        if (localStorage.getItem('prevT1')) document.getElementById('prevT1').value = localStorage.getItem('prevT1');
+        if (localStorage.getItem('prevT2')) document.getElementById('prevT2').value = localStorage.getItem('prevT2');
+        if (localStorage.getItem('prevT3')) document.getElementById('prevT3').value = localStorage.getItem('prevT3');
+        if (localStorage.getItem('prevExport')) document.getElementById('prevExport').value = localStorage.getItem('prevExport');
+    };
+
+    // Save previous bill data to local storage
+    function savePrevious() {
+        localStorage.setItem('prevDate', document.getElementById('prevDate').value);
+        localStorage.setItem('prevT1', document.getElementById('prevT1').value);
+        localStorage.setItem('prevT2', document.getElementById('prevT2').value);
+        localStorage.setItem('prevT3', document.getElementById('prevT3').value);
+        localStorage.setItem('prevExport', document.getElementById('prevExport').value);
+        
+        // Show a brief success message
+        const msg = document.getElementById('saveMsg');
+        msg.style.display = 'block';
+        setTimeout(() => msg.style.display = 'none', 2000);
+    }
+
+    function calculateBill() {
+        // Get values (default to 0 if empty)
+        const pT1 = parseFloat(document.getElementById('prevT1').value) || 0;
+        const pT2 = parseFloat(document.getElementById('prevT2').value) || 0;
+        const pT3 = parseFloat(document.getElementById('prevT3').value) || 0;
+        const pExp = parseFloat(document.getElementById('prevExport').value) || 0;
+
+        const cT1 = parseFloat(document.getElementById('currT1').value) || 0;
+        const cT2 = parseFloat(document.getElementById('currT2').value) || 0;
+        const cT3 = parseFloat(document.getElementById('currT3').value) || 0;
+        const cExp = parseFloat(document.getElementById('currExport').value) || 0;
+
+        // Calculate differences
+        const diffT1 = cT1 - pT1;
+        const diffT2 = cT2 - pT2;
+        const diffT3 = cT3 - pT3;
+        
+        const totalImport = diffT1 + diffT2 + diffT3;
+        const totalExport = cExp - pExp;
+
+        // Format Steps Output
+        const stepsHTML = `
+            T1 Difference : ${cT1} - ${pT1} = <strong>${diffT1.toFixed(2)}</strong> units<br>
+            T2 Difference : ${cT2} - ${pT2} = <strong>${diffT2.toFixed(2)}</strong> units<br>
+            T3 Difference : ${cT3} - ${pT3} = <strong>${diffT3.toFixed(2)}</strong> units<br>
+            -----------------------------------------<br>
+            Total Import  : ${diffT1.toFixed(2)} + ${diffT2.toFixed(2)} + ${diffT3.toFixed(2)} = <strong>${totalImport.toFixed(2)}</strong> units<br><br>
+            Total Export  : ${cExp} - ${pExp} = <strong>${totalExport.toFixed(2)}</strong> units
+        `;
+        document.getElementById('calcSteps').innerHTML = stepsHTML;
+
+        // Format Summary Output
+        const summaryBox = document.getElementById('summaryBox');
+        summaryBox.innerHTML = \`Total Import: \${totalImport.toFixed(2)} units <br> Total Export: \${totalExport.toFixed(2)} units\`;
+        
+        // Remove previous styling classes
+        summaryBox.className = 'summary';
+
+        // Apply logic for colors
+        if (totalExport > totalImport) {
+            summaryBox.classList.add('positive');
+            summaryBox.innerHTML += '<br>➔ Export is Higher (Surplus)';
+        } else if (totalImport > totalExport) {
+            summaryBox.classList.add('negative');
+            summaryBox.innerHTML += '<br>➔ Import is Higher (Deficit)';
+        } else {
+            summaryBox.classList.add('neutral');
+            summaryBox.innerHTML += '<br>➔ Import and Export are Equal';
+        }
+
+        // Show results
+        document.getElementById('resultsContainer').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
